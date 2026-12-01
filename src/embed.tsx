@@ -7,7 +7,8 @@ import { DEFAULT_OPTIONS, download, toDrawioFile } from './drawio'
 import { GroupedView } from './views'
 import type { Path } from './types'
 
-// Embeddable viewer: embed.html?data=<url to a Path JSON>&theme=light|dark
+// Embeddable viewer: embed.html?data=<url to a Path JSON>&theme=light|dark.
+// Without data, the graph is taken from a parent window's postMessage({ topology: graph }).
 const params = new URLSearchParams(location.search)
 document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 
@@ -40,7 +41,14 @@ function Embed() {
 
   useEffect(() => {
     const url = params.get('data')
-    if (!url) return setError('No data URL given')
+    if (!url) {
+      const onMessage = (event: MessageEvent) => {
+        if (event.source === window.parent && event.data?.topology) setPath(normalise(event.data.topology))
+      }
+      window.addEventListener('message', onMessage)
+      window.parent.postMessage({ topologyReady: true }, '*')
+      return () => window.removeEventListener('message', onMessage)
+    }
     fetch(url, { credentials: 'same-origin' })
       .then((resp) => (resp.ok ? resp.json() : Promise.reject(new Error(`${resp.status} ${resp.statusText}`))))
       .then((raw) => setPath(normalise(raw)))
