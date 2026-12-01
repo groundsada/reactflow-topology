@@ -2103,3 +2103,43 @@ body.resizing {
   padding: 10px 16px;
   border-top: 1px solid var(--line);
 }
+
+/* Embed: dark palette follows Grafana's dark theme; light keeps the defaults above. */
+[data-theme='dark'] {
+  --bg: #111217;
+  --panel: #181b1f;
+  --panel-2: #22252b;
+  --line: #2c3235;
+  --ink: #ccccdc;
+  --ink-dim: #8e8e8e;
+  --accent-ui: #6e9fff;
+  color-scheme: dark;
+}
+
+.embed {
+  position: relative;
+  height: 100%;
+  background: var(--bg);
+}
+
+.embed-export {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.embed-msg {
+  padding: 16px;
+  color: var(--ink-dim);
+}
+
+[data-theme='dark'] .react-flow__minimap {
+  background: var(--panel);
+}
