@@ -14,7 +14,7 @@ import {
 import { edgeTypes, type LinkData } from './edges'
 import { EXPORTS, exportAs, type ExportKind } from './exporters'
 import { Icon, type IconName } from './icons'
-import { layout, type Box, type Preset } from './layout'
+import { layout, type Box, type Layout, type Preset } from './layout'
 import { neighbours, route as findRoute, type Graph, type Role, type State } from './model'
 import { nodeTypes } from './nodes'
 
@@ -22,6 +22,24 @@ export type Theme = 'light' | 'dark'
 type Mode = 'none' | 'route' | 'lens'
 
 const FIT = { padding: { top: '84px', bottom: '72px', left: '32px', right: '32px' }, duration: 0 } as const
+// Room the overlays take: the header and toolbar on top, the legend and dock below.
+const INSET = { top: 92, bottom: 76, side: 32 }
+const MAX_FIT_ZOOM = 1.2
+
+// Fit the whole layout in the free area, centred across and anchored just under
+// the header, so a short graph does not float in the middle of an empty band.
+function framing(laid: Layout, width: number, height: number) {
+  const boxes = [...laid.boxes.values(), ...laid.frames]
+  const x0 = Math.min(...boxes.map((box) => box.x))
+  const y0 = Math.min(...boxes.map((box) => box.y))
+  const w = Math.max(...boxes.map((box) => box.x + box.w)) - x0
+  const h = Math.max(...boxes.map((box) => box.y + box.h)) - y0
+  const freeW = Math.max(width - INSET.side * 2, 1)
+  const freeH = Math.max(height - INSET.top - INSET.bottom, 1)
+  const zoom = Math.max(0.2, Math.min(freeW / w, freeH / h, MAX_FIT_ZOOM))
+  const slack = freeH - h * zoom
+  return { x: INSET.side + (freeW - w * zoom) / 2 - x0 * zoom, y: INSET.top + Math.min(slack / 2, 40) - y0 * zoom, zoom }
+}
 const PRESETS: { id: Preset; label: string }[] = [
   { id: 'classic', label: 'Classic' },
   { id: 'compact', label: 'Compact' },
@@ -67,12 +85,24 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
   }, [theme])
 
   useEffect(() => {
-    const onChange = () => setFullscreen(document.fullscreenElement === rootRef.current)
+    const onChange = () => {
+      setFullscreen(document.fullscreenElement === rootRef.current)
+      requestAnimationFrame(() => fitRef.current(0))
+    }
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
   const laid = useMemo(() => layout(graph, preset), [graph, preset])
+  const fit = useCallback(
+    (duration: number) => {
+      const el = rootRef.current
+      if (el && laid.boxes.size) flow.setViewport(framing(laid, el.clientWidth, el.clientHeight), { duration })
+    },
+    [flow, laid],
+  )
+  const fitRef = useRef(fit)
+  fitRef.current = fit
   const adjacency = useMemo(() => neighbours(graph), [graph])
 
   // Which devices and links stand out. Route beats search beats lens; with none
@@ -131,8 +161,8 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
     setNodes([...frames, ...cards])
     setSelected(null)
     setEnds([])
-    requestAnimationFrame(() => flow.fitView(FIT))
-  }, [laid, graph, flow])
+    requestAnimationFrame(() => fitRef.current(0))
+  }, [laid, graph])
 
   const styledNodes = useMemo(() => nodes.map((node) => (node.type === 'card' ? { ...node, className: nodeClass(node.id), selected: node.id === selected } : node)), [nodes, nodeClass, selected])
   const onNodesChange = useCallback((changes: NodeChange[]) => setNodes((current) => applyNodeChanges(changes.filter((change) => change.type === 'position' || change.type === 'dimensions'), current)), [])
@@ -181,7 +211,7 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
     setEnds([])
     setSelected(null)
     setHover(null)
-    flow.fitView({ ...FIT, duration: 300 })
+    fit(300)
   }
 
   const onSearchKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -235,8 +265,6 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
         colorMode={theme}
         minZoom={0.2}
         maxZoom={2}
-        fitView
-        fitViewOptions={FIT}
         nodesConnectable={false}
         elementsSelectable
         proOptions={{ hideAttribution: true }}
@@ -245,7 +273,7 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
       </ReactFlow>
 
       <header className="vw-panel vw-header">
-        <span className={`vw-dot state-${(graph.status ?? 'unknown').toLowerCase()}`} />
+        {graph.status && <span className={`vw-dot state-${graph.status.toLowerCase()}`} title={`Frontend ${graph.status}`} />}
         <div>
           <h1 className="vw-title">{graph.name}</h1>
           <p className="vw-subtitle">{graph.subtitle}</p>
