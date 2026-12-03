@@ -30,7 +30,13 @@ export function CardNode({ data }: NodeProps) {
     <div className={`vw-card role-${node.role} ${node.state ? `state-${node.state.toLowerCase()}` : ''}`} title={tooltip(node)}>
       <Handles />
       <div className="vw-card-head">
-        {upper || node.role === 'cloud' ? <Icon name={ROLE_ICON[node.role]} size={14} /> : null}
+        {upper ? (
+          <span className="vw-card-icon">
+            <Icon name={ROLE_ICON[node.role]} size={14} />
+          </span>
+        ) : node.role === 'cloud' ? (
+          <Icon name="cloud" size={14} />
+        ) : null}
         <span className="vw-card-name">{node.label}</span>
         {node.state && <span className="vw-dot" aria-label={STATE_LABEL[node.state]} />}
       </div>

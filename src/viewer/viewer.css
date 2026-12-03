@@ -24,14 +24,17 @@
   --bad-bg: #fef2f2;
   --bad-ink: #b91c1c;
   --unknown: #8391a7;
-  /* The switch is the inverse of the canvas in both themes: the one high-contrast block. */
-  --switch-bg: #0f172a;
-  --switch-border: #0f172a;
-  --switch-ink: #f8fafc;
-  --switch-muted: #94a3b8;
-  --switch-bar: #6366f1;
-  --switch-ok: #10b981;
-  --switch-shadow: 0 1px 2px rgb(15 23 42 / 0.16), 0 4px 12px rgb(15 23 42 / 0.08);
+  /* Switches follow the theme like every other card; they stand out through
+     structure instead: a firmer border, an accent bar, an icon tile, more weight. */
+  --switch-bg: #ffffff;
+  --switch-border: #cbd5e1;
+  --switch-ink: #0f172a;
+  --switch-muted: #64748b;
+  --switch-bar: #4f46e5;
+  --switch-ok: #059669;
+  --switch-tile: #eef2ff;
+  --switch-tile-ink: #4f46e5;
+  --switch-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 14px rgb(15 23 42 / 0.07);
   --frame: #b4c0cf;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04);
   --shadow-lift: 0 4px 12px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.06);
@@ -62,13 +65,15 @@
   --bad-bg: rgb(239 68 68 / 0.1);
   --bad-ink: #fca5a5;
   --unknown: #64748b;
-  --switch-bg: #e2e8f0;
-  --switch-border: #e2e8f0;
-  --switch-ink: #0f172a;
-  --switch-muted: #475569;
-  --switch-bar: #4f46e5;
-  --switch-ok: #059669;
-  --switch-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.35);
+  --switch-bg: #181d27;
+  --switch-border: #3a4556;
+  --switch-ink: #f1f5f9;
+  --switch-muted: #94a3b8;
+  --switch-bar: #818cf8;
+  --switch-ok: #10b981;
+  --switch-tile: rgb(129 140 248 / 0.16);
+  --switch-tile-ink: #a5b4fc;
+  --switch-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.3);
   --frame: #344052;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-lift: 0 4px 14px rgb(0 0 0 / 0.45);
@@ -229,6 +234,23 @@ body {
   box-shadow: var(--switch-shadow), 0 0 0 3px color-mix(in srgb, var(--switch-bar) 22%, transparent);
 }
 
+/* The switch's icon sits in a small accent tile. */
+.vw-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--switch-tile);
+  color: var(--switch-tile-ink);
+}
+
+.vw .vw-card.role-switch .vw-card-icon .vw-icon,
+.vw .vw-card.role-site .vw-card-icon .vw-icon {
+  color: var(--switch-tile-ink);
+}
+
 .vw-card.role-switch.state-ok .vw-dot,
 .vw-card.role-site.state-ok .vw-dot {
   background: var(--switch-ok);
@@ -321,6 +343,10 @@ body {
 .react-flow__node.is-dim .vw-card.role-switch .vw-icon,
 .react-flow__node.is-dim .vw-card.role-site .vw-icon {
   color: var(--muted);
+}
+
+.react-flow__node.is-dim .vw-card-icon {
+  background: var(--surface-2);
 }
 
 /* Handles exist for routing only; they surface faintly on hover. */
@@ -469,6 +495,8 @@ body {
 
 .preset-mono {
   --switch-ok: var(--switch-muted);
+  --switch-tile: var(--surface-2);
+  --switch-tile-ink: var(--switch-muted);
   --ok: var(--muted);
   --warn: var(--muted);
   --accent: var(--ink);
