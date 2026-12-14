@@ -15,15 +15,15 @@ import { edgeTypes, type LinkData } from './edges'
 import { EXPORTS, exportAs, type ExportKind } from './exporters'
 import { Icon, type IconName } from './icons'
 import { layout, type Box, type Layout, type Preset } from './layout'
-import { neighbours, route as findRoute, type Graph, type Role, type State } from './model'
+import { neighbours, route as findRoute, shortNames, type Graph, type Role, type State } from './model'
 import { nodeTypes } from './nodes'
 
 export type Theme = 'light' | 'dark'
 type Mode = 'none' | 'route' | 'lens'
 
 const FIT = { padding: { top: '84px', bottom: '72px', left: '32px', right: '32px' }, duration: 0 } as const
-// Room the overlays take: the header and toolbar on top, the legend and dock below.
-const INSET = { top: 92, bottom: 76, side: 32 }
+// Room the overlays take: the header, toolbar and legend on top, the dock below.
+const INSET = { top: 112, bottom: 76, side: 32 }
 const MAX_FIT_ZOOM = 1.2
 
 // Fit the whole layout in the free area, centred across and anchored just under
@@ -154,9 +154,10 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
       selectable: false,
       zIndex: -1,
     }))
+    const short = shortNames(graph.nodes)
     const cards: Node[] = graph.nodes.map((node) => {
       const box = laid.boxes.get(node.id)!
-      return { id: node.id, type: 'card', position: { x: box.x, y: box.y }, width: box.w, height: box.h, data: { node } }
+      return { id: node.id, type: 'card', position: { x: box.x, y: box.y }, width: box.w, height: box.h, data: { node: { ...node, label: short.get(node.id)! }, full: node.label } }
     })
     setNodes([...frames, ...cards])
     setSelected(null)
@@ -165,7 +166,22 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
   }, [laid, graph])
 
   const styledNodes = useMemo(() => nodes.map((node) => (node.type === 'card' ? { ...node, className: nodeClass(node.id), selected: node.id === selected } : node)), [nodes, nodeClass, selected])
-  const onNodesChange = useCallback((changes: NodeChange[]) => setNodes((current) => applyNodeChanges(changes.filter((change) => change.type === 'position' || change.type === 'dimensions'), current)), [])
+  // A dragged card stays inside its site's frame.
+  const keepInFrame = useCallback(
+    (change: NodeChange): NodeChange => {
+      if (change.type !== 'position' || !change.position) return change
+      const frame = laid.frames.find((item) => item.site === graph.nodes.find((node) => node.id === change.id)?.site)
+      const box = laid.boxes.get(change.id)
+      if (!frame || !box) return change
+      const { x, y } = change.position
+      return { ...change, position: { x: Math.min(Math.max(x, frame.x + 8), frame.x + frame.w - box.w - 8), y: Math.min(Math.max(y, frame.y + 34), frame.y + frame.h - box.h - 8) } }
+    },
+    [graph, laid],
+  )
+  const onNodesChange = useCallback(
+    (changes: NodeChange[]) => setNodes((current) => applyNodeChanges(changes.filter((change) => change.type === 'position' || change.type === 'dimensions').map(keepInFrame), current)),
+    [keepInFrame],
+  )
 
   const edges: Edge[] = useMemo(
     () =>
@@ -281,6 +297,16 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
       </header>
 
       <div className="vw-panel vw-toolbar">
+        <label className="vw-search">
+          <Icon name="search" size={14} />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onSearchKey} placeholder="Search hosts" spellCheck={false} aria-label="Search hosts" />
+          {query && (
+            <button className="vw-clear" onClick={() => setQuery('')} aria-label="Clear search">
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </label>
+        <span className="vw-sep" />
         <ToolButton icon={theme === 'dark' ? 'sun' : 'moon'} label={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
         <label className="vw-select" title="Style preset">
           <select value={preset} onChange={(event) => setPreset(event.target.value as Preset)}>
@@ -341,16 +367,6 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
           <button className={`vw-btn vw-text vw-caps ${mode === 'lens' ? 'is-on' : ''}`} onClick={() => pickMode('lens')} title="Isolate a device and its direct links">
             Lens
           </button>
-          <span className="vw-sep" />
-          <label className="vw-search">
-            <Icon name="search" size={14} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onSearchKey} placeholder="Search hosts" spellCheck={false} aria-label="Search hosts" />
-            {query && (
-              <button className="vw-clear" onClick={() => setQuery('')} aria-label="Clear search">
-                <Icon name="close" size={12} />
-              </button>
-            )}
-          </label>
           <span className="vw-sep" />
           <ToolButton icon="fit" label="Reset view" onClick={reset} />
           <ZoomControls />

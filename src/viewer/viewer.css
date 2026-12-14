@@ -177,8 +177,8 @@ body {
 
 .vw-dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--unknown);
 }
@@ -207,6 +207,23 @@ body {
 .vw-card.state-failed {
   background: var(--bad-bg);
   border-color: var(--bad);
+  animation: vw-alert 2s ease-in-out infinite;
+}
+
+@keyframes vw-alert {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 30%, transparent);
+  }
+}
+
+/* A healthy device's status line is noise; it shows on hover, and always when
+   something is wrong. */
+.vw-card.role-server.state-ok .vw-card-meta {
+  display: none;
+}
+
+.vw-card.role-server.state-ok:hover .vw-card-meta {
+  display: block;
 }
 
 .vw-card.state-failed .vw-card-meta {
@@ -393,7 +410,12 @@ body {
 }
 
 .vw-frame-count {
-  font-weight: 400;
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  font-weight: 500;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -455,6 +477,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .vw-card.state-failed {
+    animation: none;
+  }
+
   .react-flow__edge.is-flow .vw-edge {
     animation: none;
   }
@@ -531,7 +557,7 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  max-width: calc(100% - 420px);
+  max-width: calc(100% - 640px);
   padding: 9px 14px 10px 12px;
 }
 
@@ -701,14 +727,14 @@ body {
 
 .vw-legend {
   position: absolute;
-  bottom: 12px;
+  top: 68px;
   left: 12px;
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  max-width: calc(100% - 560px);
+  max-width: calc(100% - 24px);
   padding: 8px 12px;
   font-size: 11px;
   color: var(--muted);

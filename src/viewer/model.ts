@@ -43,6 +43,23 @@ const strs = (value: unknown) => (Array.isArray(value) ? value.filter((item): it
 
 export const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : noun.endsWith('h') ? 'es' : 's'}`
 
+// Servers are named host.domain; dropping the leading and trailing labels they all
+// share keeps cards short. The full name stays in the tooltip and the search.
+export function shortNames(nodes: GraphNode[]): Map<string, string> {
+  const names = new Map(nodes.map((node) => [node.id, node.label]))
+  const servers = nodes.filter((node) => node.role === 'server')
+  if (servers.length < 2) return names
+  const parts = servers.map((node) => node.label.split('.'))
+  const shared = (at: (p: string[]) => string) => parts.every((p) => at(p) === at(parts[0]))
+  const min = Math.min(...parts.map((p) => p.length))
+  let head = 0
+  while (head < min - 1 && shared((p) => p[head])) head++
+  let tail = 0
+  while (tail < min - 1 - head && shared((p) => p[p.length - 1 - tail])) tail++
+  servers.forEach((node, idx) => names.set(node.id, parts[idx].slice(head, parts[idx].length - tail).join('.')))
+  return names
+}
+
 export const worst = (states: (State | null)[]): State | null =>
   states.reduce<State | null>((acc, state) => (state && (!acc || STATES.indexOf(state) > STATES.indexOf(acc)) ? state : acc), null)
 
