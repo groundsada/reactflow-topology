@@ -44,12 +44,17 @@ function tierLayout(graph: Graph, preset: Preset): Layout {
     linked.set(edge.source, [...(linked.get(edge.source) ?? []), edge.target])
     linked.set(edge.target, [...(linked.get(edge.target) ?? []), edge.source])
   }
-  const switches = graph.nodes.filter((node) => tierOf(node) === 1).sort((a, b) => natural(a.label, b.label))
+  // A WAN peer that only reaches servers sits beside the switches, so its links do not run through one.
+  const tier = (node: GraphNode) => {
+    const peers = linked.get(node.id) ?? []
+    return node.role === 'cloud' && peers.length && !peers.some((id) => tierOf(byId.get(id)!) === 1) ? 1 : tierOf(node)
+  }
+  const switches = graph.nodes.filter((node) => tier(node) === 1).sort((a, b) => natural(a.label, b.label))
   const switchIndex = new Map(switches.map((node, idx) => [node.id, idx]))
   const anchor = (node: GraphNode) => Math.min(...(linked.get(node.id) ?? []).map((id) => switchIndex.get(id) ?? Infinity), Infinity)
   const byAnchor = (a: GraphNode, b: GraphNode) => anchor(a) - anchor(b) || natural(a.label, b.label)
-  const clouds = graph.nodes.filter((node) => tierOf(node) === 0).sort(byAnchor)
-  const grid = graph.nodes.filter((node) => tierOf(node) === 2).sort((a, b) => byAnchor(a, b) || (a.role === 'lan' ? 1 : 0) - (b.role === 'lan' ? 1 : 0))
+  const clouds = graph.nodes.filter((node) => tier(node) === 0).sort(byAnchor)
+  const grid = graph.nodes.filter((node) => tier(node) === 2).sort((a, b) => byAnchor(a, b) || (a.role === 'lan' ? 1 : 0) - (b.role === 'lan' ? 1 : 0))
 
   const boxes = new Map<string, Box>()
   const row = (nodes: GraphNode[], y: number, gap: number) => {
@@ -82,16 +87,16 @@ function tierLayout(graph: Graph, preset: Preset): Layout {
   for (const edge of graph.edges) {
     const a = byId.get(edge.source)!
     const b = byId.get(edge.target)!
-    const [upper, lower] = tierOf(a) <= tierOf(b) ? [a, b] : [b, a]
+    const [upper, lower] = tier(a) <= tier(b) ? [a, b] : [b, a]
     const cellOf = place.get(lower.id)
-    if (tierOf(upper) < tierOf(lower) && cellOf) {
+    if (tier(upper) < tier(lower) && cellOf) {
       const lane = switchIndex.get(upper.id) ?? 0
       routes.set(edge.id, {
         source: upper.id,
         target: lower.id,
         route: { kind: 'bus', busY: gridTop - BUS_CLEARANCE - lane * BUS_STEP, gutter: cellOf.row === 0 ? null : boxes.get(lower.id)!.x - GAP_X / 2 },
       })
-    } else if (tierOf(upper) < tierOf(lower)) {
+    } else if (tier(upper) < tier(lower)) {
       routes.set(edge.id, { source: upper.id, target: lower.id, route: { kind: 'link', sourceHandle: 's-bottom', targetHandle: 't-top' } })
     } else {
       const [left, right] = boxes.get(a.id)!.x <= boxes.get(b.id)!.x ? [a, b] : [b, a]
