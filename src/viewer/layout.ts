@@ -27,10 +27,11 @@ const BUS_CLEARANCE = 40
 const BUS_STEP = 10
 const SWITCH_GAP = 56
 
+// A card is wide enough for its full name (12px mono is about 7.4px a character).
 export function cardSize(node: GraphNode, preset: Preset): { w: number; h: number } {
   const upper = node.role === 'switch' || node.role === 'site'
-  if (preset === 'compact') return upper ? { w: 240, h: 44 } : { w: 236, h: 34 }
-  return upper ? { w: 264, h: 64 } : { w: 248, h: 56 }
+  const base = preset === 'compact' ? (upper ? { w: 240, h: 44 } : { w: 236, h: 34 }) : upper ? { w: 264, h: 64 } : { w: 248, h: 56 }
+  return { ...base, w: Math.max(base.w, Math.ceil(node.label.length * 7.4) + 56) }
 }
 
 const tierOf = (node: GraphNode) => (node.role === 'cloud' ? 0 : node.role === 'switch' || node.role === 'site' ? 1 : 2)
@@ -72,7 +73,7 @@ function tierLayout(graph: Graph, preset: Preset): Layout {
   if (clouds.length) y += row(clouds, y, SWITCH_GAP) + TIER_GAP
   if (switches.length) y += row(switches, y, SWITCH_GAP) + TIER_GAP
   const gridTop = y
-  const cell = grid.length ? cardSize(grid[0], preset) : { w: 0, h: 0 }
+  const cell = grid.length ? { ...cardSize(grid[0], preset), w: Math.max(...grid.map((node) => cardSize(node, preset).w)) } : { w: 0, h: 0 }
   const cols = Math.min(COLUMNS, grid.length)
   const gridLeft = -(cols * cell.w + (cols - 1) * GAP_X) / 2
   const place = new Map<string, { row: number; col: number }>()

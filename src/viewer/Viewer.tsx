@@ -15,7 +15,7 @@ import { edgeTypes, type LinkData } from './edges'
 import { EXPORTS, exportAs, type ExportKind } from './exporters'
 import { Icon, type IconName } from './icons'
 import { layout, type Box, type Layout, type Preset } from './layout'
-import { neighbours, route as findRoute, shortNames, type Graph, type Role, type State } from './model'
+import { neighbours, route as findRoute, type Graph, type Role, type State } from './model'
 import { nodeTypes } from './nodes'
 
 export type Theme = 'light' | 'dark'
@@ -154,10 +154,9 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
       selectable: false,
       zIndex: -1,
     }))
-    const short = shortNames(graph.nodes)
     const cards: Node[] = graph.nodes.map((node) => {
       const box = laid.boxes.get(node.id)!
-      return { id: node.id, type: 'card', position: { x: box.x, y: box.y }, width: box.w, height: box.h, data: { node: { ...node, label: short.get(node.id)! }, full: node.label } }
+      return { id: node.id, type: 'card', position: { x: box.x, y: box.y }, width: box.w, height: box.h, data: { node } }
     })
     setNodes([...frames, ...cards])
     setSelected(null)

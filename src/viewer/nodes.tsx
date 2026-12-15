@@ -2,14 +2,14 @@ import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Icon } from './icons'
 import type { GraphNode } from './model'
 
-export type CardData = { node: GraphNode; full: string }
+export type CardData = { node: GraphNode }
 export type FrameData = { site: string; count: number }
 
 const STATE_LABEL = { OK: 'healthy', WARNING: 'warning', FAILED: 'error', UNKNOWN: 'no recent report' } as const
 const ROLE_ICON = { switch: 'switch', site: 'switch', server: 'server', cloud: 'cloud', lan: 'lan' } as const
 
-function tooltip(node: GraphNode, full: string) {
-  return [full, node.detail, node.state ? `state: ${STATE_LABEL[node.state]}` : '', ...node.issues].filter(Boolean).join('\n')
+function tooltip(node: GraphNode) {
+  return [node.label, node.detail, node.state ? `state: ${STATE_LABEL[node.state]}` : '', ...node.issues].filter(Boolean).join('\n')
 }
 
 function Handles() {
@@ -24,10 +24,10 @@ function Handles() {
 }
 
 export function CardNode({ data }: NodeProps) {
-  const { node, full } = data as unknown as CardData
+  const { node } = data as unknown as CardData
   const upper = node.role === 'switch' || node.role === 'site'
   return (
-    <div className={`vw-card role-${node.role} ${node.state ? `state-${node.state.toLowerCase()}` : ''}`} title={tooltip(node, full)}>
+    <div className={`vw-card role-${node.role} ${node.state ? `state-${node.state.toLowerCase()}` : ''}`} title={tooltip(node)}>
       <Handles />
       <div className="vw-card-head">
         {upper ? (
