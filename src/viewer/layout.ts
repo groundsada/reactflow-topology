@@ -98,7 +98,14 @@ function tierLayout(graph: Graph, preset: Preset): Layout {
         route: { kind: 'bus', busY: gridTop - BUS_CLEARANCE - lane * BUS_STEP, gutter: cellOf.row === 0 ? null : boxes.get(lower.id)!.x - GAP_X / 2 },
       })
     } else if (tier(upper) < tier(lower)) {
-      routes.set(edge.id, { source: upper.id, target: lower.id, route: { kind: 'link', sourceHandle: 's-bottom', targetHandle: 't-top' } })
+      const lane = switchIndex.get(lower.id) ?? 0
+      const bendsLeft = boxes.get(upper.id)!.x > boxes.get(lower.id)!.x
+      const rank = bendsLeft ? switches.length - 1 - lane : lane
+      routes.set(edge.id, {
+        source: upper.id,
+        target: lower.id,
+        route: { kind: 'bus', busY: boxes.get(lower.id)!.y - BUS_CLEARANCE - rank * BUS_STEP, gutter: null },
+      })
     } else {
       const [left, right] = boxes.get(a.id)!.x <= boxes.get(b.id)!.x ? [a, b] : [b, a]
       routes.set(edge.id, { source: left.id, target: right.id, route: { kind: 'link', sourceHandle: 's-right', targetHandle: 't-left' } })

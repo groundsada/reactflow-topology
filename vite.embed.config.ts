@@ -12,6 +12,8 @@ export default defineConfig({
   build: {
     outDir: 'dist-embed',
     emptyOutDir: true,
+    minify: false,
+    cssMinify: false,
     lib: { entry: 'src/embed.tsx', name: 'SiteRMTopology', formats: ['iife'], fileName: () => 'embed.js', cssFileName: 'embed' },
   },
 })
