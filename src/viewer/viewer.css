@@ -216,16 +216,6 @@ body {
   }
 }
 
-/* A healthy device's status line is noise; it shows on hover, and always when
-   something is wrong. */
-.vw-card.role-server.state-ok .vw-card-meta {
-  display: none;
-}
-
-.vw-card.role-server.state-ok:hover .vw-card-meta {
-  display: block;
-}
-
 .vw-card.state-failed .vw-card-meta {
   color: var(--bad-ink);
 }
@@ -294,6 +284,24 @@ body {
 .vw-card.role-switch .vw-icon,
 .vw-card.role-site .vw-icon {
   color: var(--switch-muted);
+}
+
+/* A degraded switch keeps its own surface, so the warning tint and the accent
+   bar have to be restated for it. */
+.vw-card.role-switch.state-warning,
+.vw-card.role-site.state-warning {
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--switch-border));
+}
+
+.vw-card.role-switch.state-warning::before,
+.vw-card.role-site.state-warning::before {
+  background: var(--warn);
+}
+
+.vw-card.role-switch.state-warning .vw-card-meta,
+.vw-card.role-site.state-warning .vw-card-meta {
+  color: var(--warn-ink);
 }
 
 .vw-card.role-switch.state-failed,
@@ -461,6 +469,12 @@ body {
   stroke-width: 2.25;
 }
 
+/* A dead link stays red even when a route is traced through it. */
+.react-flow__edge.is-route.is-down .vw-edge {
+  stroke: var(--bad);
+  stroke-dasharray: 1 4;
+}
+
 .react-flow__edge.is-dim .vw-edge {
   opacity: 0.18;
 }
@@ -519,12 +533,13 @@ body {
   display: none;
 }
 
+/* Mono drops the accent colours, but not the health hierarchy: a warning
+   stays amber so it is never mistaken for a healthy device. */
 .preset-mono {
   --switch-ok: var(--switch-muted);
   --switch-tile: var(--surface-2);
   --switch-tile-ink: var(--switch-muted);
   --ok: var(--muted);
-  --warn: var(--muted);
   --accent: var(--ink);
   --accent-soft: color-mix(in srgb, var(--ink) 12%, transparent);
   --switch-bar: var(--muted);
@@ -533,6 +548,12 @@ body {
 .preset-mono .vw-card.state-warning {
   background: var(--surface);
   border-color: var(--border);
+}
+
+.preset-mono .vw-card.role-switch.state-warning,
+.preset-mono .vw-card.role-site.state-warning {
+  background: var(--switch-bg);
+  border-color: var(--switch-border);
 }
 
 /* ---------- chrome ---------- */

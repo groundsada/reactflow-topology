@@ -93,6 +93,23 @@ function Canvas({ graph, theme: initialTheme }: { graph: Graph; theme: Theme }) 
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
+  // An embed in a collapsed tab or a resized panel has no size to fit to until
+  // it gets one, so re-fit whenever the frame changes size.
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let width = el.clientWidth
+    let height = el.clientHeight
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width && el.clientHeight === height) return
+      width = el.clientWidth
+      height = el.clientHeight
+      requestAnimationFrame(() => fitRef.current(0))
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   const laid = useMemo(() => layout(graph, preset), [graph, preset])
   const fit = useCallback(
     (duration: number) => {
