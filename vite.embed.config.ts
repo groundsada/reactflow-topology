@@ -1,12 +1,17 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { viteSingleFile } from 'vite-plugin-singlefile'
 
-// One self-contained embed.html: sandboxed (opaque origin) iframes cannot load
-// separate module scripts without CORS headers, and one file is simpler to ship.
+// Classic scripts and stylesheets load in an opaque-origin iframe without CORS;
+// ES modules do not. Keep the deployable HTML readable and the bundle external.
 export default defineConfig({
-  plugins: [react(), viteSingleFile()],
+  plugins: [react()],
   base: './',
-  publicDir: false,
-  build: { outDir: 'dist-embed', emptyOutDir: true, rollupOptions: { input: 'embed.html' } },
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+  resolve: { alias: { dagre: 'dagre/dist/dagre.js' } },
+  publicDir: 'embed-static',
+  build: {
+    outDir: 'dist-embed',
+    emptyOutDir: true,
+    lib: { entry: 'src/embed.tsx', name: 'SiteRMTopology', formats: ['iife'], fileName: () => 'embed.js', cssFileName: 'embed' },
+  },
 })
